@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HouseBot RPA｜房仲 AI 文案審核與臉書社團自動發文系統原型</title>
+  <script src="https://tailwindcss.com"></script>
+  <style>
+    @import url('https://googleapis.com');
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+    }
+    .tg-bg {
+      background-color: #0e1621;
+      background-image: radial-gradient(#1e2c3a 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .msg-in {
+      background-color: #182533;
+      border-radius: 14px 14px 14px 4px;
+    }
+    .msg-out {
+      background-color: #2b5278;
+      border-radius: 14px 14px 4px 14px;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 5px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-6">
+  <!-- 頂部狀態列 -->
+  <header class="max-w-6xl mx-auto mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-xl">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="px-2.5 py-0.5 text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full">互動流程原型 PoC</span>
+        <span class="text-xs text-slate-400">開發架構：Telegram Bot ＋ AI 文案引擎 ＋ 擬人化 RPA 瀏覽器</span>
+      </div>
+      <h1 class="text-xl md:text-2xl font-black text-white mt-1">🏠 房仲物件 AI 文案審核 ＋ 臉書社團自動發文系統</h1>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span class="text-slate-300">純本地安全運行架構（免月租主機）</span>
+    </div>
+  </header>
+
+  <!-- 主操作區：左側手機 Telegram 模擬 ＋ 右側電腦 RPA 執行視窗 -->
+  <main class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- 左側：手機端 Telegram 互動審核 (5 欄) -->
+    <section class="lg:col-span-5 flex flex-col items-center">
+      <div class="w-full max-w-[390px] bg-slate-900 border-[4px] border-slate-700 rounded-[36px] shadow-2xl overflow-hidden flex flex-col h-[690px]">
+        <!-- 手機頂部瀏海與 Telegram 標題列 -->
+        <div class="bg-[#17212b] px-5 pt-3 pb-3 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center font-bold text-white shadow">
+              AI
+            </div>
+            <div>
+              <div class="font-bold text-sm text-white flex items-center gap-1">
+                房仲發文小幫手 Bot
+                <span class="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded">BOT</span>
+              </div>
+              <div class="text-[11px] text-sky-400">online · 隨時待命</div>
+            </div>
+          </div>
+          <button onclick="resetDemo()" class="text-xs text-slate-400 hover:text-white bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+            🔄 重置演示
+          </button>
+        </div>
+
+        <!-- 聊天訊息區 -->
+        <div id="chatBox" class="tg-bg flex-1 p-3.5 overflow-y-auto scrollbar-thin space-y-3 text-sm">
+          <div class="msg-in p-3 text-slate-200 shadow">
+            👋 老闆好！請選擇下方物件範例（或自訂輸入總價/坪數/格局），我會立刻為您生成高轉換率的臉書社團物件文案，經您按鍵確認後自動發佈！
+          </div>
+        </div>
+
+        <!-- 底部模擬控制面板 -->
+        <div class="bg-[#17212b] p-3 border-t border-slate-800 space-y-2.5">
+          <div class="text-[11px] text-slate-400 font-medium">👇 步驟 1：模擬在手機選擇物件照片與基本條件</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="triggerUpload('case1')" class="text-left p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">
+              <div class="text-xs font-bold text-amber-300">📸 物件 A｜土城海山站</div>
+              <div class="text-[11px] text-slate-300 truncate">3房2廳車位 · 1,680萬</div>
+            </button>
+            <button onclick="triggerUpload('case2')" class="text-left p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">
+              <div class="text-xs font-bold text-emerald-300">📸 物件 B｜板橋江翠北</div>
+              <div class="text-[11px] text-slate-300 truncate">景觀2房平車 · 1,450萬</div>
+            </button>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="customInput" type="text" placeholder="或輸入自訂條件：如 永和頂溪2房 1280萬..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
+            <button onclick="triggerCustom()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl shrink-0">
+              生成文案
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側：電腦端擬人化 RPA 自動發文監視器 (7 欄) -->
+    <section class="lg:col-span-7 flex flex-col gap-5">
+      <!-- 目標社團與防風控設定 -->
+      <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-base text-white flex items-center gap-2">
+            🖥️ 電腦端 RPA 自動發文引擎狀態
+          </h2>
+          <span id="rpaBadge" class="px-3 py-1 text-xs font-bold rounded-full bg-slate-700 text-slate-300">
+            待機中（等待手機人工審核確認）
+          </span>
+        </div>
+
+        <p class="text-xs text-slate-400 mb-4">
+          系統內建<span class="text-amber-300 font-semibold">「擬人化隨機延遲（15～45 秒）」</span>與<span class="text-amber-300 font-semibold">「獨立瀏覽器指紋環境」</span>，模擬真人逐一進入社團上傳圖片與貼文，大幅降低臉書帳號封鎖風險。
+        </p>
+
+        <!-- 5 大預設社團發佈進度清單 -->
+        <div class="space-y-2.5" id="groupList">
+          <div class="text-xs font-bold text-slate-300 mb-1">📋 預計自動發佈目標社團（可自由增減網址清單）：</div>
+        </div>
+      </div>
+
+      <!-- 即時系統執行日誌 Terminal -->
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 shadow-xl flex-1 flex flex-col min-h-[260px]">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+          <span class="text-xs font-mono text-slate-400">RPA_Execution_Log.txt（即時執行紀錄）</span>
+          <span class="text-[11px] text-emerald-400 font-mono">Selector Config: v2026.11 (可熱更新)</span>
+        </div>
+        <div id="terminalLog" class="font-mono text-xs text-slate-300 space-y-1.5 overflow-y-auto max-h-[220px] scrollbar-thin">
+          <div class="text-slate-500">[系統就緒] Telegram Bot Webhook 連線正常...</div>
+          <div class="text-slate-500">[系統就緒] 已載入臉書社團元素定位設定檔（支援改版快速熱更新）...</div>
+          <div class="text-sky-400">[提示] 請在左側手機畫面點選「物件 A」或「物件 B」體驗完整自動化流程 👈</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const groups = [
+      { id: 1, name: "【大台北買屋賣屋】土城/板橋/中和/永和房屋交流社團", members: "18.4萬人" },
+      { id: 2, name: "新北市土城區房地產買賣資訊站（屋主/仲介專區）", members: "6.2萬人" },
+      { id: 3, name: "雙北捷運宅首購族交流區｜免追高好房推薦", members: "11.5萬人" },
+      { id: 4, name: "板橋土城三峽重劃區新成屋/中古屋買賣網", members: "9.8萬人" },
+      { id: 5, name: "大台北優質好房急售專區（帶車位/低公設）", members: "14.1萬人" }
+    ];
+
+    const presets = {
+      case1: {
+        title: "土城海山站旁｜採光三房＋平面大車位",
+        imgUrl: "https://unsplash.com",
+        raw: "土城海山站走路5分鐘，3房2廳2衛＋坡道平面車位，總價1680萬，屋況超新免整理",
+        copy: `🔥【海山站步行5分鐘｜稀有釋出三房＋坡平大車位】🔥\n\n✅ 黃金地段：近捷運海山站、裕民路商圈，採買通勤一應俱全\n✅ 格局方正：正3房2廳2衛，雙面採光通風極佳，屋況維持超新免大整理\n✅ 停車無憂：附B1坡道平面大車位，休旅車輕鬆停\n💰 誠意開價：1,680 萬（喜歡出價我來努力！）\n\n📲 預約賞屋專線 / 私訊留言，錯過這間真的要等半年！\n#土城買房 #海山站三房 #平面車位 #首購換屋首選`
+      },
+      case2: {
+        title: "板橋江翠北側｜河岸景觀兩房＋車位",
+        imgUrl: "https://unsplash.com",
+        raw: "板橋江翠北側重劃區，高樓層河岸景觀2房1廳1衛＋車位，總價1450萬，適合小家庭",
+        copy: `✨【江翠北側水岸第一排｜高樓層無敵景觀兩房車】✨\n\n✅ 景觀無價：高樓層視野開闊，下班回家就像度假\n✅ 質感社區：24小時飯店式物業管理，公設齊全完善\n✅ 交通便利：快速銜接台64線、華江橋，10分鐘直達北市\n💰 超值總價：1,450 萬（含車位，新青安首購族最愛）\n\n📲 歡迎私訊索取完整格局圖與現場實拍影片！\n#板橋買房 #江翠北側 #景觀兩房 #新青安首購`
+      }
+    };
+
+    let currentCopy = "";
+    let currentTitle = "";
+    let isPublishing = false;
+
+    function renderGroups(statusMap = {}) {
+      const container = document.getElementById("groupList");
+      container.innerHTML = `<div class="text-xs font-bold text-slate-300 mb-2">📋 預計自動發佈目標社團（共 ${groups.length} 個活躍社團）：</div>`;
+      groups.forEach(g => {
+        const st = statusMap[g.id] || "wait";
+        let badge = `<span class="text-xs px-2.5 py-1 rounded-lg bg-slate-900 text-slate-400 border border-slate-700">等待排程</span>`;
+        if (st === "running") {
+          badge = `<span class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">⏳ 模擬真人發文與傳圖中...</span>`;
+        } else if (st === "done") {
+          badge = `<span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ 發佈成功（已回傳截圖）</span>`;
+        }
+        container.innerHTML += `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/90 border border-slate-700/80">
+            <div>
+              <div class="text-xs font-bold text-white">${g.name}</div>
+              <div class="text-[11px] text-slate-400">社團人數：${g.members}</div>
+            </div>
+            <div>${badge}</div>
+          </div>
+        `;
+      });
+    }
+
+    function appendLog(text, colorClass = "text-slate-300") {
+      const log = document.getElementById("terminalLog");
+      const time = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+      log.innerHTML += `<div class="${colorClass}">[${time}] ${text}</div>`;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function appendChat(html, isUser = false) {
+      const box = document.getElementById("chatBox");
